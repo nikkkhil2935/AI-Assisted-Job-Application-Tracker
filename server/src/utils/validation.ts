@@ -9,8 +9,11 @@ export const credentials = (body: unknown, register = false) => {
   if (typeof email !== 'string' || typeof password !== 'string') return invalid('Email and password are required');
   const normalized = email.trim().toLowerCase();
   if (normalized.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) return invalid('Invalid email address');
-  if (!password || (register && (password.length < 8 || Buffer.byteLength(password, 'utf8') > 72))) {
-    return invalid('Password must be 8 or more characters and at most 72 UTF-8 bytes for registration');
+  if (!password || Buffer.byteLength(password, 'utf8') > 72) {
+    return invalid('Password must contain between 1 and 72 UTF-8 bytes');
+  }
+  if (register && password.length < 8) {
+    return invalid('Password must be 8 or more characters for registration');
   }
   return { email: normalized, password };
 };
