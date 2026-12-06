@@ -66,6 +66,7 @@ export default function KanbanBoard({ applications }: Props) {
       collisionDetection={closestCenter}
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
+      onDragCancel={() => setActiveApp(null)}
     >
       <div className="grid grid-cols-5 gap-2.5 h-full min-w-225 lg:min-w-0">
         {APPLICATION_STATUSES.map((status, i) => (

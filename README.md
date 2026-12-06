@@ -50,9 +50,9 @@ A full-stack application that helps job seekers manage their job applications on
 
 ### Prerequisites
 
-- **Node.js** 18+
+- **Node.js** 22.12+
 - **MongoDB Atlas** account (free tier works)
-- **Groq API key** — get one at [console.groq.com](https://console.groq.com)
+- **Groq API key** — optional for manual tracking; required for AI parsing ([console.groq.com](https://console.groq.com))
 
 ### Installation
 
@@ -185,6 +185,10 @@ npm run dev          # runs on http://localhost:5173
 10. **Input truncation (8000 chars)** — JD text sent to the AI is capped at 8,000 characters to stay within token limits and reduce latency.
 
 ---
+
+## Quality checks
+
+Run `npm ci && npm run build && node --test tests/*.test.cjs` in `server/`. In `client/`, run `npm ci && npm run build && node --experimental-strip-types --test tests/*.test.mjs`. GitHub Actions runs both builds and regression suites, with client date tests in two time zones.
 
 ## Deployment
 
