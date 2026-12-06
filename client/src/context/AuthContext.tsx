@@ -29,18 +29,21 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       return;
     }
 
+    const controller = new AbortController();
     axiosInstance
-      .get('/auth/me')
+      .get('/auth/me', { signal: controller.signal })
       .then((res) => {
-        setUser(res.data);
+        if (!controller.signal.aborted && localStorage.getItem('token') === token) setUser(res.data);
       })
       .catch(() => {
+        if (controller.signal.aborted || localStorage.getItem('token') !== token) return;
         localStorage.removeItem('token');
         queryClient.clear();
         setToken(null);
         setUser(null);
       })
-      .finally(() => setIsLoading(false));
+      .finally(() => { if (!controller.signal.aborted) setIsLoading(false); });
+    return () => controller.abort();
   }, [queryClient, token]);
 
   const login = (newToken: string, newUser: User) => {

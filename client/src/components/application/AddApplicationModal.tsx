@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, useRef, type FormEvent } from 'react';
 import Modal from '../ui/Modal';
 import Button from '../ui/Button';
 import Input from '../ui/Input';
@@ -9,6 +9,7 @@ import { APPLICATION_PRIORITIES } from '../../types';
 import type { CreateApplicationInput, ApplicationPriority } from '../../types';
 import { normalizeSalaryRange } from '../../utils/salaryFormatting';
 import toast from 'react-hot-toast';
+import { localToday } from '../../utils/formatDate';
 
 interface Props {
   isOpen: boolean;
@@ -25,7 +26,7 @@ export default function AddApplicationModal({ isOpen, onClose }: Props) {
   const [formData, setFormData] = useState<CreateApplicationInput>({
     company: '',
     role: '',
-    dateApplied: new Date().toISOString().split('T')[0],
+    dateApplied: localToday(),
     status: 'Applied',
     jdLink: '',
     notes: '',
@@ -46,13 +47,15 @@ export default function AddApplicationModal({ isOpen, onClose }: Props) {
     interviewMode: '',
   });
 
+  const parseGeneration = useRef(0);
   const handleParse = async () => {
     if (!jdText.trim()) {
       toast.error('Please paste a job description first');
       return;
     }
+    const generation = ++parseGeneration.current;
     const result = await parse(jdText);
-    if (result) {
+    if (result && generation === parseGeneration.current) {
       setFormData((prev) => ({
         ...prev,
         company: result.companyName,
@@ -69,6 +72,8 @@ export default function AddApplicationModal({ isOpen, onClose }: Props) {
   };
 
   const handleManualEntry = () => {
+    ++parseGeneration.current;
+    resetParseError();
     setStep('form');
   };
 
@@ -93,6 +98,7 @@ export default function AddApplicationModal({ isOpen, onClose }: Props) {
   };
 
   const handleClose = () => {
+    ++parseGeneration.current;
     setStep('paste');
     setJdText('');
     setResumeSuggestions([]);
@@ -100,7 +106,7 @@ export default function AddApplicationModal({ isOpen, onClose }: Props) {
     setFormData({
       company: '',
       role: '',
-      dateApplied: new Date().toISOString().split('T')[0],
+      dateApplied: localToday(),
       status: 'Applied',
       jdLink: '',
       notes: '',

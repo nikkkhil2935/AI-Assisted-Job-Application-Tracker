@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
+import { toCsvValue } from '../utils/csv';
 import { useNavigate } from 'react-router-dom';
 import KanbanBoard from '../components/board/KanbanBoard';
 import BoardInsights from '../components/board/BoardInsights';
@@ -50,7 +51,6 @@ type SortMode =
   | 'upcoming'
   | 'score';
 
-const toCsvValue = (value: string): string => `"${value.replace(/"/g, '""')}"`;
 
 export default function BoardPage() {
   const navigate = useNavigate();
