@@ -15,6 +15,7 @@ import { formatDate } from '../utils/formatDate';
 import { calculateApplicationScore, getDaysUntil, getUpcomingEvent } from '../utils/applicationMetrics';
 import { normalizeSalaryRange } from '../utils/salaryFormatting';
 import toast from 'react-hot-toast';
+import { isAxiosError } from 'axios';
 
 const PRIORITY_BADGE_CLASSES: Record<ApplicationPriority, string> = {
   High: 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/40 dark:bg-rose-900/20 dark:text-rose-300',
@@ -25,7 +26,7 @@ const PRIORITY_BADGE_CLASSES: Record<ApplicationPriority, string> = {
 export default function ApplicationDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { data: application, isLoading } = useApplication(id!);
+  const { data: application, isLoading, error, refetch } = useApplication(id!);
   const { mutateAsync: updateApp, isPending: isUpdating } = useUpdateApplication();
   const { mutateAsync: deleteApp, isPending: isDeleting } = useDeleteApplication();
 
@@ -136,7 +137,8 @@ export default function ApplicationDetailPage() {
   if (!application) {
     return (
       <div className="flex flex-col items-center justify-center h-screen bg-slate-50 dark:bg-slate-900">
-        <p className="text-slate-500 dark:text-slate-400 mb-4">Application not found</p>
+        <p className="text-slate-500 dark:text-slate-400 mb-4">{error && (!isAxiosError(error) || error.response?.status !== 404) ? 'Failed to load application' : 'Application not found'}</p>
+        {error && (!isAxiosError(error) || error.response?.status !== 404) && <Button onClick={() => void refetch()}>Retry</Button>}
         <Button onClick={() => navigate('/board')}>Back to Board</Button>
       </div>
     );
@@ -487,7 +489,7 @@ export default function ApplicationDetailPage() {
                   <span className="text-slate-400 dark:text-slate-500">JD Link</span>
                   <p>
                     <a
-                      href={application.jdLink}
+                      href={/^https?:\/\//i.test(application.jdLink) ? application.jdLink : undefined}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="font-medium text-teal-600 hover:underline dark:text-teal-400"

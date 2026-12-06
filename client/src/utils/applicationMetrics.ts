@@ -25,18 +25,14 @@ const STATUS_SCORE: Record<ApplicationStatus, number> = {
 const DAY_MS = 1000 * 60 * 60 * 24;
 
 const toDateOnlyTime = (dateIso: string): number => {
-  const parsed = /^\d{4}-\d{2}-\d{2}$/.test(dateIso)
-    ? new Date(`${dateIso}T00:00:00`)
-    : new Date(dateIso);
-
-  if (Number.isNaN(parsed.getTime())) return Number.NaN;
-
-  return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate()).getTime();
+  const day = dateIso.slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return Number.NaN;
+  const date = new Date(day + 'T00:00:00Z');
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === day ? date.getTime() : Number.NaN;
 };
-
 const todayTime = (): number => {
   const today = new Date();
-  return new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+  return Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
 };
 
 export interface PipelineStats {

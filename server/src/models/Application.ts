@@ -1,4 +1,5 @@
 import mongoose, { Document, Schema } from 'mongoose';
+import { isDateOnly, isHttpUrl } from '../utils/validation';
 
 export type ApplicationStatus =
   | 'Applied'
@@ -38,7 +39,7 @@ export interface IApplication extends Document {
 }
 
 const dateOnlyValidator = (value?: string | null): boolean => (
-  !value || /^\d{4}-\d{2}-\d{2}$/.test(value)
+  !value || isDateOnly(value)
 );
 
 const optionalEmailValidator = (value?: string | null): boolean => (
@@ -50,7 +51,7 @@ const ApplicationSchema = new Schema<IApplication>(
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     company: { type: String, required: true, trim: true },
     role: { type: String, required: true, trim: true },
-    jdLink: { type: String, trim: true },
+    jdLink: { type: String, trim: true, validate: { validator: (value?: string) => !value || isHttpUrl(value), message: 'Invalid job link' } },
     notes: { type: String },
     dateApplied: { type: Date, required: true, default: Date.now },
     status: {
@@ -98,5 +99,7 @@ const ApplicationSchema = new Schema<IApplication>(
   },
   { timestamps: true }
 );
+
+ApplicationSchema.index({ userId: 1, createdAt: -1 });
 
 export default mongoose.model<IApplication>('Application', ApplicationSchema);

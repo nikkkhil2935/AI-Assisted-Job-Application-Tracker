@@ -1,9 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 
-interface JwtPayload {
-  userId: string;
-}
+import { isObjectId } from '../utils/validation';
 
 declare global {
   namespace Express {
@@ -24,7 +22,8 @@ export const protect = (req: Request, res: Response, next: NextFunction): void =
   try {
     const secret = process.env.JWT_SECRET;
     if (!secret) throw new Error('JWT_SECRET not configured');
-    const decoded = jwt.verify(token, secret) as JwtPayload;
+    const decoded = jwt.verify(token, secret, { algorithms: ['HS256'] });
+    if (typeof decoded === 'string' || !isObjectId(decoded.userId)) throw new Error('Invalid token payload');
     req.userId = decoded.userId;
     next();
   } catch {

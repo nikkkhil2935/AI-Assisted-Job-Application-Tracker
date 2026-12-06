@@ -2,49 +2,15 @@ import { Router, Request, Response } from 'express';
 import Application from '../models/Application';
 import { protect } from '../middleware/authMiddleware';
 import { asyncHandler } from '../utils/asyncHandler';
+import { applicationFields, isObjectId, RequestValidationError } from '../utils/validation';
 
 const router = Router();
 router.use(protect);
 
-const APPLICATION_FIELDS = [
-  'company',
-  'role',
-  'jdLink',
-  'notes',
-  'dateApplied',
-  'status',
-  'salaryRange',
-  'requiredSkills',
-  'niceToHaveSkills',
-  'seniority',
-  'location',
-  'priority',
-  'jobSource',
-  'contactName',
-  'contactEmail',
-  'nextAction',
-  'nextActionDate',
-  'isFavorite',
-  'deadlineDate',
-  'interviewDate',
-  'interviewMode',
-  'resumeSuggestions',
-] as const;
-
-const DATE_ONLY_FIELDS = new Set(['nextActionDate', 'deadlineDate', 'interviewDate']);
-
-const pickApplicationFields = (body: unknown): Record<string, unknown> => {
-  if (!body || typeof body !== 'object') return {};
-
-  return APPLICATION_FIELDS.reduce<Record<string, unknown>>((acc, field) => {
-    if (Object.prototype.hasOwnProperty.call(body, field)) {
-      const value = (body as Record<string, unknown>)[field];
-      acc[field] = DATE_ONLY_FIELDS.has(field) && value === '' ? null : value;
-    }
-
-    return acc;
-  }, {});
-};
+router.param('id', (_req, _res, next, id) => {
+  if (!isObjectId(id)) return next(new RequestValidationError('Invalid application ID'));
+  next();
+});
 
 // GET /api/applications
 router.get('/', asyncHandler(async (req: Request, res: Response) => {
@@ -54,7 +20,7 @@ router.get('/', asyncHandler(async (req: Request, res: Response) => {
 
 // POST /api/applications
 router.post('/', asyncHandler(async (req: Request, res: Response) => {
-  const app = await Application.create({ ...pickApplicationFields(req.body), userId: req.userId });
+  const app = await Application.create({ ...applicationFields(req.body, true), userId: req.userId });
   res.status(201).json(app);
 }));
 
@@ -69,7 +35,7 @@ router.get('/:id', asyncHandler(async (req: Request, res: Response) => {
 router.patch('/:id', asyncHandler(async (req: Request, res: Response) => {
   const app = await Application.findOneAndUpdate(
     { _id: req.params.id, userId: req.userId },
-    { $set: pickApplicationFields(req.body) },
+    { $set: applicationFields(req.body) },
     { new: true, runValidators: true }
   );
   if (!app) { res.status(404).json({ message: 'Application not found' }); return; }
