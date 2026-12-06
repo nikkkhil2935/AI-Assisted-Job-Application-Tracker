@@ -1,4 +1,6 @@
 import { Router, Request, Response } from 'express';
+import { asyncHandler } from '../utils/asyncHandler';
+import { objectBody, RequestValidationError } from '../utils/validation';
 import { protect } from '../middleware/authMiddleware';
 import { parseJobDescription } from '../services/aiService';
 
@@ -6,22 +8,12 @@ const router = Router();
 router.use(protect);
 
 // POST /api/ai/parse
-router.post('/parse', async (req: Request, res: Response): Promise<void> => {
-  const { jobDescription } = req.body as { jobDescription?: string };
-
-  if (!jobDescription?.trim()) {
-    res.status(400).json({ message: 'jobDescription is required' });
-    return;
-  }
-
-  try {
-    const result = await parseJobDescription(jobDescription);
-    res.json(result);
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'AI parsing failed';
-    const isClientError = message.includes('empty') || message.includes('missing required field');
-    res.status(isClientError ? 400 : 502).json({ message });
-  }
-});
+router.post('/parse', asyncHandler(async (req: Request, res: Response) => {
+  const { jobDescription } = objectBody(req.body);
+  if (typeof jobDescription !== 'string' || !jobDescription.trim()) throw new RequestValidationError('jobDescription is required');
+  if (!process.env.GROQ_API_KEY) { res.status(503).json({ message: 'AI parsing is not configured' }); return; }
+  try { res.json(await parseJobDescription(jobDescription)); }
+  catch { res.status(502).json({ message: 'AI parsing failed. Please try again or enter details manually.' }); }
+}));
 
 export default router;

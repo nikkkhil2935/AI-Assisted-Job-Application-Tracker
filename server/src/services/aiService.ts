@@ -1,6 +1,6 @@
 import Groq from 'groq-sdk';
 
-const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
+let groq: Groq | undefined;
 
 export interface ParsedJobDescription {
   companyName: string;
@@ -29,7 +29,7 @@ Use an empty string for salaryRange when the JD does not mention compensation. P
 Resume bullet points must:
 - Start with a strong action verb (Built, Designed, Reduced, Implemented, Led...)
 - Reference specific technologies or skills from the JD
-- Include a measurable outcome where possible
+- Use placeholders for measurable outcomes; never invent candidate achievements
 - Be specific to THIS role, not generic advice`;
 
 export const parseJobDescription = async (
@@ -39,6 +39,7 @@ export const parseJobDescription = async (
     throw new Error('Job description cannot be empty');
   }
 
+  groq ??= new Groq({ apiKey: process.env.GROQ_API_KEY, timeout: 20000, maxRetries: 0 });
   const response = await groq.chat.completions.create({
     model: process.env.GROQ_MODEL || 'llama-3.1-8b-instant',
     response_format: { type: 'json_object' },
@@ -56,29 +57,20 @@ export const parseJobDescription = async (
   const rawContent = response.choices[0]?.message?.content;
   if (!rawContent) throw new Error('Groq returned an empty response');
 
-  const parsed = JSON.parse(rawContent) as Partial<ParsedJobDescription>;
+  return normalizeAiResponse(JSON.parse(rawContent));
+};
 
-  const required: (keyof ParsedJobDescription)[] = [
-    'companyName', 'role', 'requiredSkills', 'niceToHaveSkills',
-    'seniority', 'location', 'resumeSuggestions',
-  ];
-
-  for (const field of required) {
-    if (parsed[field] === undefined || parsed[field] === null) {
-      throw new Error(`AI response missing required field: ${field}`);
-    }
-  }
-
+export const normalizeAiResponse = (value: unknown): ParsedJobDescription => {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid AI response');
+  const data = value as Record<string, unknown>;
+  const string = (key: string): string => typeof data[key] === 'string' ? (data[key] as string).trim().slice(0, 2048) : '';
+  const list = (key: string, max = 100): string[] => Array.isArray(data[key])
+    ? (data[key] as unknown[]).filter((v): v is string => typeof v === 'string').map(v => v.trim().slice(0, 2048)).filter(Boolean).slice(0, max)
+    : [];
   return {
-    companyName: parsed.companyName ?? '',
-    role: parsed.role ?? '',
-    requiredSkills: Array.isArray(parsed.requiredSkills) ? parsed.requiredSkills : [],
-    niceToHaveSkills: Array.isArray(parsed.niceToHaveSkills) ? parsed.niceToHaveSkills : [],
-    seniority: parsed.seniority ?? '',
-    location: parsed.location ?? '',
-    salaryRange: typeof parsed.salaryRange === 'string' ? parsed.salaryRange : '',
-    resumeSuggestions: Array.isArray(parsed.resumeSuggestions)
-      ? parsed.resumeSuggestions.slice(0, 5)
-      : [],
+    companyName: string('companyName'), role: string('role'), seniority: string('seniority'),
+    location: string('location'), salaryRange: string('salaryRange'),
+    requiredSkills: list('requiredSkills'), niceToHaveSkills: list('niceToHaveSkills'),
+    resumeSuggestions: list('resumeSuggestions', 5),
   };
 };

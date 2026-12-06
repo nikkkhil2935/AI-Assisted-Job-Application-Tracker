@@ -25,6 +25,12 @@ app.use('/api/ai', aiRoutes);
 
 app.use(errorHandler);
 
-connectDB();
-
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+const start = async () => {
+  if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) throw new Error('JWT_SECRET must contain at least 32 characters');
+  await connectDB();
+  app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+};
+start().catch((error: unknown) => {
+  console.error('Server startup failed:', error instanceof Error ? error.name : 'Unknown error');
+  process.exit(1);
+});
