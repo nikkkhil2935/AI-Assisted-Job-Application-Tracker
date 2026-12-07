@@ -197,3 +197,7 @@ Run `npm ci && npm run build && node --test tests/*.test.cjs` in `server/`. In `
 - **Database:** MongoDB Atlas (M0 free tier)
 
 See the deployment section in the project docs for detailed setup steps.
+
+## Authentication throttling behind proxies
+
+The API defaults to zero trusted proxy hops. If deployed behind a reverse proxy, configure `TRUST_PROXY_HOPS` to the exact number of trusted hops only when every ingress path has the same trusted topology and the edge overwrites forwarding headers. Do not expose the origin directly. The in-memory limiter is per process; multi-instance deployments need a shared distributed limiter.
