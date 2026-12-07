@@ -197,3 +197,7 @@ Run `npm ci && npm run build && node --test tests/*.test.cjs` in `server/`. In `
 - **Database:** MongoDB Atlas (M0 free tier)
 
 See the deployment section in the project docs for detailed setup steps.
+
+## Authentication throttling behind proxies
+
+The API defaults to zero trusted proxy hops. If deployed behind a reverse proxy, configure `TRUST_PROXY_HOPS` to the exact number of trusted hops only when every ingress path has the same trusted topology and the edge overwrites forwarding headers. Do not expose the origin directly. Authentication now uses shared MongoDB fixed-window counters with a TTL index; every instance must connect to the same database. A database outage rejects authentication with 503. A fixed window permits bursts across window boundaries.
