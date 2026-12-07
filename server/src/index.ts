@@ -6,6 +6,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import { connectDB } from './config/db';
+import { prepareAuthRateLimit } from './middleware/distributedAuthRateLimit';
 import authRoutes from './routes/authRoutes';
 import applicationRoutes from './routes/applicationRoutes';
 import aiRoutes from './routes/aiRoutes';
@@ -30,6 +31,7 @@ app.use(errorHandler);
 const start = async () => {
   if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) throw new Error('JWT_SECRET must contain at least 32 characters');
   await connectDB();
+  await prepareAuthRateLimit();
   app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
 };
 start().catch((error: unknown) => {
