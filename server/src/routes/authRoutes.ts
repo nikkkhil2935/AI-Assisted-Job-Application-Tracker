@@ -6,10 +6,10 @@ import { protect } from '../middleware/authMiddleware';
 import { asyncHandler } from '../utils/asyncHandler';
 import { credentials } from '../utils/validation';
 
-import { authRateLimit } from '../middleware/authRateLimit';
+import { distributedAuthRateLimit } from '../middleware/distributedAuthRateLimit';
 
 const router = Router();
-const limitAuth = authRateLimit();
+const limitAuth = distributedAuthRateLimit();
 
 const signToken = (userId: string): string => {
   const secret = process.env.JWT_SECRET!;
