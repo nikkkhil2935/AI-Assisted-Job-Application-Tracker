@@ -6,7 +6,10 @@ import { protect } from '../middleware/authMiddleware';
 import { asyncHandler } from '../utils/asyncHandler';
 import { credentials } from '../utils/validation';
 
+import { authRateLimit } from '../middleware/authRateLimit';
+
 const router = Router();
+const limitAuth = authRateLimit();
 
 const signToken = (userId: string): string => {
   const secret = process.env.JWT_SECRET!;
@@ -14,7 +17,7 @@ const signToken = (userId: string): string => {
 };
 
 // POST /api/auth/register
-router.post('/register', asyncHandler(async (req: Request, res: Response) => {
+router.post('/register', limitAuth, asyncHandler(async (req: Request, res: Response) => {
   const { email, password } = credentials(req.body, true);
   const existing = await User.findOne({ email });
   if (existing) { res.status(409).json({ message: 'Email already in use' }); return; }
@@ -25,7 +28,7 @@ router.post('/register', asyncHandler(async (req: Request, res: Response) => {
 }));
 
 // POST /api/auth/login
-router.post('/login', asyncHandler(async (req: Request, res: Response) => {
+router.post('/login', limitAuth, asyncHandler(async (req: Request, res: Response) => {
   const { email, password } = credentials(req.body);
   const user = await User.findOne({ email });
   if (!user || !await bcrypt.compare(password, user.passwordHash)) {
