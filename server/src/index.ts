@@ -10,8 +10,10 @@ import authRoutes from './routes/authRoutes';
 import applicationRoutes from './routes/applicationRoutes';
 import aiRoutes from './routes/aiRoutes';
 import { errorHandler } from './middleware/errorHandler';
+import { trustedProxyHops } from './utils/trustedProxyHops';
 
 const app = express();
+app.set('trust proxy', trustedProxyHops(process.env.TRUST_PROXY_HOPS));
 const PORT = process.env.PORT || 5000;
 
 app.use(cors({ origin: (process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/+$/, '') }));
